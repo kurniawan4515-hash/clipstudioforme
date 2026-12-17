@@ -1,0 +1,16 @@
+{
+  "name": "clipstudio-pro",
+  "version": "1.0.0",
+  "description": "ClipStudio Pro web wrapper for Android using Capacitor",
+  "scripts": {
+    "cap:add:android": "npx cap add android",
+    "cap:sync": "npx cap sync android",
+    "cap:open:android": "npx cap open android"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.0.0"
+  }
+}
