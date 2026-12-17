@@ -29,6 +29,24 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Add storage & media permissions to AndroidManifest
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          python3 -c '
+          p = "'$MANIFEST'"
+          with open(p, "r", encoding="utf-8") as f:
+              s = f.read()
+          perms = """    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+          <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+          <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+          <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+          """
+          if "READ_MEDIA_VIDEO" not in s:
+              s = s.replace("<application", perms + "\n    <application", 1)
+          with open(p, "w", encoding="utf-8") as f:
+              f.write(s)
+          '
+
       - name: Build Debug APK
         run: |
           cd android
