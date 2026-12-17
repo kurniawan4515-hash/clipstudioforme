@@ -194,11 +194,44 @@
       return `${m}:${s}`;
     }
 
-    function openVideoPicker(e) {
+    async function openVideoPicker(e) {
       if (e) {
         e.preventDefault();
         e.stopPropagation();
       }
+
+      const capFilePicker =
+        window.Capacitor &&
+        window.Capacitor.Plugins &&
+        window.Capacitor.Plugins.FilePicker;
+
+      if (capFilePicker && typeof capFilePicker.pickVideos === 'function') {
+        try {
+          const result = await capFilePicker.pickVideos({
+            limit: 1,
+            readData: false,
+          });
+          const picked = result && result.videos && result.videos[0];
+          if (!picked) return;
+
+          const src =
+            picked.webPath ||
+            (picked.path && window.Capacitor.convertFileSrc
+              ? window.Capacitor.convertFileSrc(picked.path)
+              : null);
+
+          if (src) {
+            videoFileName.textContent = picked.name || 'Video terpilih';
+            playerBox.classList.remove('hidden');
+            videoPlayer.src = src;
+            videoPlayer.load();
+            return;
+          }
+        } catch (err) {
+          console.error('FilePicker error:', err);
+        }
+      }
+
       if (!videoInput) return;
       videoInput.value = '';
       videoInput.click();
