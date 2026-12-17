@@ -22,9 +22,11 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install dependencies & sync Capacitor
+      - name: Install dependencies & add Android platform
         run: |
           npm install
+          npm install @capacitor/android@^6.0.0
+          npx cap add android
           npx cap sync android
 
       - name: Build Debug APK
