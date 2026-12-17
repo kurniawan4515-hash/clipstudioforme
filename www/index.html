@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0B0D13">
+    <title>ClipStudio For me — Manajemen Klip & Generator YouTube Shorts</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind Configuration -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        studio: {
+                            bg: '#0B0D13',
+                            card: '#131722',
+                            cardHover: '#1A2030',
+                            border: '#232B3E',
+                            accent: '#FF2D55',
+                            accentHover: '#E02348',
+                            secondary: '#6366F1',
+                            text: '#F1F5F9',
+                            muted: '#94A3B8'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar untuk nuansa Creator Studio */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0B0D13;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #232B3E;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+        /* Dukungan Safe Area & Cegah Overflow Horizontal pada Layar Android */
+        html, body {
+            max-width: 100vw;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .safe-top {
+            padding-top: env(safe-area-inset-top, 0px);
+        }
+        .safe-bottom {
+            padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem);
+        }
+        .touch-target {
+            min-height: 44px;
+        }
+        /* Animasi Drag Over */
+        .drag-active {
+            border-color: #FF2D55 !important;
+            background-color: rgba(255, 45, 85, 0.08) !important;
+        }
+        /* Toast Animation */
+        @keyframes slideUpFade {
+            0% { opacity: 0; transform: translate(-50%, 20px); }
+            15% { opacity: 1; transform: translate(-50%, 0); }
+            85% { opacity: 1; transform: translate(-50%, 0); }
+            100% { opacity: 0; transform: translate(-50%, 10px); }
+        }
+        .toast-show {
+            animation: slideUpFade 2.6s ease-in-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-studio-bg text-studio-text font-sans min-h-screen flex flex-col pb-24 lg:pb-6 antialiased selection:bg-studio-accent selection:text-white">
+
+    <!-- Header / Navbar -->
+    <header class="sticky top-0 z-40 bg-studio-bg/95 backdrop-blur-md border-b border-studio-border safe-top">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-rose-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-rose-500/20">
+                    <!-- Icon Play Scissors -->
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-lg font-bold tracking-tight leading-none truncate">ClipStudio <span class="text-studio-accent">Pro</span></h1>
+                    <p class="text-[11px] text-studio-muted mt-0.5 truncate">Dashboard Klip &amp; Generator YouTube Shorts</p>
+                </div>
+            </div>
+
+            <!-- Badge Jadwal Cepat di Header (Desktop) -->
+            <div class="hidden sm:flex items-center gap-2 bg-studio-card border border-studio-border px-3 py-1.5 rounded-full text-xs shrink-0">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span class="text-studio-muted">Slot Upload Harian:</span>
+                <span class="font-semibold text-white">20:00</span>
+                <span class="text-studio-border">•</span>
+                <span class="font-semibold text-white">22:00 WIB</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- KOLOM KIRI: Video Player, Upload, & Timestamp Manager (7 Kolom di Desktop) -->
+            <div id="tabStudioPanel" class="lg:col-span-7 space-y-6 block">
+                        </button>
+                    </div>
+
+                    <div class="p-4 sm:p-5">
+                        <!-- Input File Tersembunyi -->
+                        <input type="file" id="videoInput" accept="video/mp4,video/webm,video/quicktime,video/*" class="hidden">
+
+                        <!-- Dropzone -->
+                        <div id="dropZone" class="border-2 border-dashed border-studio-border rounded-xl p-8 sm:p-12 text-center cursor-pointer transition-all hover:border-studio-accent/60 hover:bg-studio-cardHover/60 flex flex-col items-center justify-center gap-3">
+                            <div class="w-14 h-14 rounded-2xl bg-studio-bg border border-studio-border flex items-center justify-center text-studio-accent">
+                                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-sm font-semibold text-white">Tarik &amp; lepas file video ke sini</p>
+                                <p class="text-xs text-studio-muted mt-1">atau klik untuk memilih dari HP/PC (MP4, WebM, MOV)</p>
+                            </div>
+                            <span class="mt-1 inline-flex items-center px-4 py-2 rounded-lg bg-studio-accent hover:bg-studio-accentHover text-white text-xs font-semibold transition shadow-md shadow-rose-500/20">
+                                Pilih File Video
+                            </span>
+                        </div>
+
+                        <!-- Container Video Player (Muncul setelah file dipilih) -->
+                        <div id="playerContainer" class="hidden space-y-3">
+                            <div class="relative rounded-xl overflow-hidden bg-black aspect-video border border-studio-border shadow-inner">
+                                <video id="videoPlayer" controls playsinline class="w-full h-full object-contain"></video>
+                            </div>
+                            <!-- Info File Video -->
+                            <div class="flex flex-wrap items-center justify-between gap-2 bg-studio-bg/80 border border-studio-border rounded-xl px-4 py-2.5 text-xs">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <span id="videoFileName" class="font-medium text-white truncate max-w-[200px] sm:max-w-xs">nama-video.mp4</span>
+                                </div>
+                                <div class="flex items-center gap-3 text-studio-muted shrink-0">
+                                    <span>Durasi: <strong id="videoDuration" class="text-white">00:00</strong></span>
+                                    <span id="videoSize" class="hidden sm:inline">• 0 MB</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. Penanda Waktu Klip (Timestamp Manager) -->
+                <section class="bg-studio-card border border-studio-border rounded-2xl overflow-hidden shadow-xl">
+                    <div class="px-5 py-3.5 border-b border-studio-border flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <h2 class="text-sm font-semibold">2. Penanda Waktu Klip (Timestamp)</h2>
+                        </div>
+                        <span id="clipCountBadge" class="text-[11px] font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 px-2.5 py-0.5 rounded-full">0 Klip</span>
+                    </div>
+
+                    <div class="p-4 sm:p-5 space-y-5">
+                        <!-- Kontrol Langkah Cepat Waktu Video (-5s, -1s, Set Start, Set End, +1s, +5s) -->
+                        <div class="bg-studio-bg/90 border border-studio-border rounded-xl p-3 space-y-2">
+                            <div class="flex items-center justify-between text-[11px] text-studio-muted">
+                                <span>Kontrol Cepat Satu Tangan</span>
+                                <span class="font-mono text-white">Posisi: <strong id="livePlayheadTime">00:00</strong></span>
+                            </div>
+                            <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                                <button type="button" id="stepBack5Btn" class="touch-target px-2.5 py-2 bg-studio-card hover:bg-studio-cardHover border border-studio-border rounded-lg text-xs font-mono font-semibold text-slate-200 transition cursor-pointer">
+                                    -5s
+                                </button>
+                                <button type="button" id="stepBack1Btn" class="touch-target px-2.5 py-2 bg-studio-card hover:bg-studio-cardHover border border-studio-border rounded-lg text-xs font-mono font-semibold text-slate-200 transition cursor-pointer">
+                                    -1s
+                                </button>
+                                <button type="button" id="quickSetStartBtn" class="touch-target px-2.5 py-2 bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-500/40 rounded-lg text-xs font-semibold text-indigo-300 transition cursor-pointer">
+                                    Set Start
+                                </button>
+                                <button type="button" id="quickSetEndBtn" class="touch-target px-2.5 py-2 bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 rounded-lg text-xs font-semibold text-rose-300 transition cursor-pointer">
+                                    Set End
+                                </button>
+                                <button type="button" id="stepFwd1Btn" class="touch-target px-2.5 py-2 bg-studio-card hover:bg-studio-cardHover border border-studio-border rounded-lg text-xs font-mono font-semibold text-slate-200 transition cursor-pointer">
+                                    +1s
+                                </button>
+                                <button type="button" id="stepFwd5Btn" class="touch-target px-2.5 py-2 bg-studio-card hover:bg-studio-cardHover border border-studio-border rounded-lg text-xs font-mono font-semibold text-slate-200 transition cursor-pointer">
+                                    +5s
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Form Input Timestamp -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- Start Time -->
+                            <div class="space-y-1.5">
+                                <label for="startTimeInput" class="block text-xs font-medium text-studio-muted">Waktu Mulai (Start)</label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="startTimeInput" placeholder="00:00" value="00:00" class="touch-target w-full bg-studio-bg border border-studio-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-studio-accent transition font-mono">
+                                    <button type="button" id="setStartBtn" class="touch-target shrink-0 px-3.5 py-2 bg-studio-cardHover hover:bg-slate-700 border border-studio-border rounded-lg text-xs font-medium text-white transition cursor-pointer" title="Ambil waktu saat ini dari video">
+                                        Ambil Saat Ini
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- End Time -->
+                            <div class="space-y-1.5">
+                                <label for="endTimeInput" class="block text-xs font-medium text-studio-muted">Waktu Selesai (End)</label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="endTimeInput" placeholder="00:45" value="00:45" class="touch-target w-full bg-studio-bg border border-studio-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-studio-accent transition font-mono">
+                                    <button type="button" id="setEndBtn" class="touch-target shrink-0 px-3.5 py-2 bg-studio-cardHover hover:bg-slate-700 border border-studio-border rounded-lg text-xs font-medium text-white transition cursor-pointer" title="Ambil waktu saat ini dari video">
+                                        Ambil Saat Ini
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Judul/Catatan Klip & Slot Jadwal -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div class="sm:col-span-2 space-y-1.5">
+                                <label for="clipNoteInput" class="block text-xs font-medium text-studio-muted">Catatan / Judul Klip Singkat</label>
+                                <input type="text" id="clipNoteInput" placeholder="Contoh: Momen ketawa ngakak pas bahas mantan..." class="touch-target w-full bg-studio-bg border border-studio-border rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-studio-accent transition">
+                            </div>
+                            <div class="space-y-1.5">
+                                <label for="clipSlotSelect" class="block text-xs font-medium text-studio-muted">Jadwal Upload</label>
+                                <select id="clipSlotSelect" class="touch-target w-full bg-studio-bg border border-studio-border rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-studio-accent transition">
+                                    <option value="20:00 WIB">Slot 20:00 WIB</option>
+                                    <option value="22:00 WIB">Slot 22:00 WIB</option>
+                                    <option value="Belum Dijadwalkan">Cadangan / Nanti</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="button" id="saveClipBtn" class="touch-target w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm rounded-xl transition flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/20 cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                            </svg>
+                            Simpan Klip ke Daftar
+                        </button>
+
+                        <!-- Daftar Klip Tersimpan -->
+                        <div class="pt-2 border-t border-studio-border">
+                            <h3 class="text-xs font-semibold text-studio-muted uppercase tracking-wider mb-3">Daftar Klip Tersimpan</h3>
+                            <div id="clipList" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                                <!-- State Kosong -->
+                                <div id="emptyClipState" class="text-center py-6 px-4 bg-studio-bg/50 border border-dashed border-studio-border rounded-xl">
+                                    <p class="text-xs text-studio-muted">Belum ada klip yang ditandai. Putar video lalu klik <strong class="text-white">"Simpan Klip"</strong>.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- KOLOM KANAN: Generator Konten YouTube & Jadwal Upload Cepat (5 Kolom di Desktop) -->
+            <div id="tabSeoPanel" class="lg:col-span-5 space-y-6 hidden lg:block">
+
+                <!-- 3. Generator Judul, Caption & Hashtag YouTube Shorts -->
+                <section class="bg-studio-card border border-studio-border rounded-2xl overflow-hidden shadow-xl">
+                    <div class="px-5 py-3.5 border-b border-studio-border flex items-center gap-2">
+                        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                        <h2 class="text-sm font-semibold">3. Generator YouTube Shorts</h2>
+                    </div>
+
+                    <div class="p-4 sm:p-5 space-y-4">
+                        <div class="space-y-1.5">
+                            <label for="creatorNameInput" class="block text-xs font-medium text-studio-muted">Nama Tokoh / Kreator</label>
+                            <input type="text" id="creatorNameInput" placeholder="Contoh: Raditya Dika, Yono Bakrie, Praz..." class="touch-target w-full bg-studio-bg border border-studio-border rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-studio-accent transition">
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label for="topicInput" class="block text-xs font-medium text-studio-muted">Topik / Momen Video</label>
+                            <textarea id="topicInput" rows="2" placeholder="Contoh: Cerita pengalaman horor di rumah baru yang bikin merinding tapi ujungnya ngakak" class="w-full bg-studio-bg border border-studio-border rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-studio-accent transition resize-none"></textarea>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label for="styleSelect" class="block text-xs font-medium text-studio-muted">Gaya Konten</label>
+                            <select id="styleSelect" class="touch-target w-full bg-studio-bg border border-studio-border rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-studio-accent transition">
+                                <option value="komedi">😂 Komedi / Ngakak</option>
+                                <option value="podcast">🎙️ Podcast / Daging</option>
+                                <option value="quotes">💡 Quotes / Relate</option>
+                                <option value="drama">🔥 Drama / Reaksi</option>
+                            </select>
+                        </div>
+
+                        <button type="button" id="generateBtn" class="touch-target w-full py-3 px-4 bg-gradient-to-r from-rose-500 to-orange-500 hover:from-rose-600 hover:to-orange-600 text-white font-bold text-sm rounded-xl transition flex items-center justify-center gap-2 shadow-lg shadow-rose-500/25 cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+                            </svg>
+                            Generate Konten YouTube
+                        </button>
+
+                        <!-- Area Output Hasil Generate -->
+                        <div id="outputSection" class="pt-4 border-t border-studio-border space-y-4">
+                            <!-- Tombol Salin Semua Paket -->
+                            <button type="button" id="copyAllBtn" class="touch-target w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm rounded-xl transition flex items-center justify-center gap-2 shadow-md cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                                </svg>
+                                Salin Semua Paket
+                            </button>
+
+                            <!-- Box 3 Variasi Judul -->
+                            <div class="bg-studio-bg border border-studio-border rounded-xl p-3.5 space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-semibold text-rose-400">3 Variasi Judul (Hook Viral)</span>
+                                    <button type="button" data-copy-target="generatedTitles" class="copy-btn min-h-[36px] text-xs font-medium bg-studio-card hover:bg-studio-cardHover border border-studio-border px-3 py-1.5 rounded-lg text-white transition cursor-pointer">
+                                        Copy Judul
+                                    </button>
+                                </div>
+                                <textarea id="generatedTitles" rows="4" class="w-full bg-transparent text-xs text-slate-200 leading-relaxed focus:outline-none resize-none" readonly></textarea>
+                            </div>
+
+                            <!-- Box Deskripsi / Caption -->
+                            <div class="bg-studio-bg border border-studio-border rounded-xl p-3.5 space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-semibold text-indigo-400">Deskripsi / Caption SEO</span>
+                                    <button type="button" data-copy-target="generatedCaption" class="copy-btn min-h-[36px] text-xs font-medium bg-studio-card hover:bg-studio-cardHover border border-studio-border px-3 py-1.5 rounded-lg text-white transition cursor-pointer">
+                                        Copy Caption
+                                    </button>
+                                </div>
+                                <textarea id="generatedCaption" rows="4" class="w-full bg-transparent text-xs text-slate-200 leading-relaxed focus:outline-none resize-none" readonly></textarea>
+                            </div>
+
+                            <!-- Box Hashtags -->
+                            <div class="bg-studio-bg border border-studio-border rounded-xl p-3.5 space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-semibold text-emerald-400">Hashtag YouTube Shorts</span>
+                                    <button type="button" data-copy-target="generatedHashtags" class="copy-btn min-h-[36px] text-xs font-medium bg-studio-card hover:bg-studio-cardHover border border-studio-border px-3 py-1.5 rounded-lg text-white transition cursor-pointer">
+                                        Copy Hashtag
+                                    </button>
+                                </div>
+                                <textarea id="generatedHashtags" rows="3" class="w-full bg-transparent text-xs text-slate-200 leading-relaxed focus:outline-none resize-none" readonly></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. Jadwal Upload Cepat -->
+                <section class="bg-studio-card border border-studio-border rounded-2xl overflow-hidden shadow-xl">
+                    <div class="px-5 py-3.5 border-b border-studio-border flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            <h2 class="text-sm font-semibold">Jadwal Upload Cepat (Harian)</h2>
+                        </div>
+                        <span class="text-[11px] text-studio-muted">WIB</span>
+                    </div>
+                    <div class="p-4 sm:p-5 space-y-3">
+                        <label class="touch-target flex items-center justify-between gap-3 p-3 bg-studio-bg border border-studio-border rounded-xl cursor-pointer hover:border-emerald-500/40 transition">
+                            <div class="flex items-center gap-3">
+                                <input type="checkbox" id="slot20Check" class="w-5 h-5 accent-emerald-500 rounded cursor-pointer">
+                                <div>
+                                    <p class="text-sm font-semibold text-white">Slot 1 — 20:00 WIB</p>
+                                    <p class="text-[11px] text-studio-muted">Prime time santai malam</p>
+                                </div>
+                            </div>
+                            <span id="slot20Status" class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">Menunggu</span>
+                        </label>
+
+                        <label class="touch-target flex items-center justify-between gap-3 p-3 bg-studio-bg border border-studio-border rounded-xl cursor-pointer hover:border-emerald-500/40 transition">
+                            <div class="flex items-center gap-3">
+                                <input type="checkbox" id="slot22Check" class="w-5 h-5 accent-emerald-500 rounded cursor-pointer">
+                                <div>
+                                    <p class="text-sm font-semibold text-white">Slot 2 — 22:00 WIB</p>
+                                    <p class="text-[11px] text-studio-muted">Slot scroll sebelum tidur</p>
+                                </div>
+                            </div>
+                            <span id="slot22Status" class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">Menunggu</span>
+                        </label>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Sticky Bottom Navigation Bar (Layar HP / Tablet < lg) -->
+    <nav id="mobileBottomNav" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-studio-card/95 backdrop-blur-md border-t border-studio-border safe-bottom">
+        <div class="grid grid-cols-2 gap-2 px-3 pt-2">
+            <button type="button" id="navStudioBtn" class="touch-target flex items-center justify-center gap-2 rounded-xl text-xs font-bold bg-studio-accent text-white shadow-md shadow-rose-500/20 transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span>Studio &amp; Klip</span>
+            </button>
+            <button type="button" id="navSeoBtn" class="touch-target flex items-center justify-center gap-2 rounded-xl text-xs font-semibold bg-studio-bg text-studio-muted border border-studio-border transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+                <span>Caption &amp; SEO</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Footer -->
+    <footer class="border-t border-studio-border py-4 mt-8 text-center text-xs text-studio-muted">
+        <p>ClipStudio Pro — Semua pemrosesan video dilakukan secara lokal di browser kamu (aman &amp; tanpa upload ke server).</p>
+    </footer>
+
+    <!-- Toast Notification Container -->
+    <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-emerald-600 text-white px-5 py-2.5 rounded-full shadow-2xl border border-emerald-400/30 text-sm font-semibold flex items-center gap-2 pointer-events-none">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+        <span id="toastMessage">Berhasil disalin!</span>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- Referensi Elemen DOM ---
+            const dropZone = document.getElementById('dropZone');
+            const videoInput = document.getElementById('videoInput');
+            const playerContainer = document.getElementById('playerContainer');
+            const videoPlayer = document.getElementById('videoPlayer');
+            const changeVideoBtn = document.getElementById('changeVideoBtn');
+            const videoFileName = document.getElementById('videoFileName');
+            const videoDuration = document.getElementById('videoDuration');
+            const videoSize = document.getElementById('videoSize');
+
+            const startTimeInput = document.getElementById('startTimeInput');
+            const endTimeInput = document.getElementById('endTimeInput');
+            const setStartBtn = document.getElementById('setStartBtn');
+            const setEndBtn = document.getElementById('setEndBtn');
+            const livePlayheadTime = document.getElementById('livePlayheadTime');
+            const stepBack5Btn = document.getElementById('stepBack5Btn');
+            const stepBack1Btn = document.getElementById('stepBack1Btn');
+            const quickSetStartBtn = document.getElementById('quickSetStartBtn');
+            const quickSetEndBtn = document.getElementById('quickSetEndBtn');
+            const stepFwd1Btn = document.getElementById('stepFwd1Btn');
+            const stepFwd5Btn = document.getElementById('stepFwd5Btn');
+            const clipNoteInput = document.getElementById('clipNoteInput');
+            const clipSlotSelect = document.getElementById('clipSlotSelect');
+            const saveClipBtn = document.getElementById('saveClipBtn');
+            const clipList = document.getElementById('clipList');
+            const emptyClipState = document.getElementById('emptyClipState');
+            const clipCountBadge = document.getElementById('clipCountBadge');
+
+            const creatorNameInput = document.getElementById('creatorNameInput');
+            const topicInput = document.getElementById('topicInput');
+            const styleSelect = document.getElementById('styleSelect');
+            const generateBtn = document.getElementById('generateBtn');
+            const generatedTitles = document.getElementById('generatedTitles');
+            const generatedCaption = document.getElementById('generatedCaption');
+            const generatedHashtags = document.getElementById('generatedHashtags');
+            const copyAllBtn = document.getElementById('copyAllBtn');
+
+            const slot20Check = document.getElementById('slot20Check');
+            const slot20Status = document.getElementById('slot20Status');
+            const slot22Check = document.getElementById('slot22Check');
+            const slot22Status = document.getElementById('slot22Status');
+
+            const navStudioBtn = document.getElementById('navStudioBtn');
+            const navSeoBtn = document.getElementById('navSeoBtn');
+            const tabStudioPanel = document.getElementById('tabStudioPanel');
+            const tabSeoPanel = document.getElementById('tabSeoPanel');
+
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+
+            // --- Kunci Penyimpanan Lokal (localStorage) ---
+            const STORAGE_KEY = 'clipstudio_pro_android_state_v1';
+
+            // --- State ---
+            let clips = [];
+            let currentVideoURL = null;
+            let activeMobileTab = 'studio';
+
+            // --- Fungsi Helper: Simpan & Muat State ke localStorage ---
+            function saveStateToStorage() {
+                try {
+                    const payload = {
+                        clips,
+                        startTime: startTimeInput.value,
+                        endTime: endTimeInput.value,
+                        clipSlot: clipSlotSelect.value,
+                        creatorName: creatorNameInput.value,
+                        topic: topicInput.value,
+                        style: styleSelect.value,
+                        titles: generatedTitles.value,
+                        caption: generatedCaption.value,
+                        hashtags: generatedHashtags.value,
+                        slot20: slot20Check.checked,
+                        slot22: slot22Check.checked
+                    };
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+                } catch (err) {
+                    // Abaikan jika penyimpanan penuh atau diblokir WebView
+                }
+            }
+
+            function loadStateFromStorage() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return false;
+                    const data = JSON.parse(raw);
+                    if (Array.isArray(data.clips)) clips = data.clips;
+                    if (typeof data.startTime === 'string') startTimeInput.value = data.startTime;
+                    if (typeof data.endTime === 'string') endTimeInput.value = data.endTime;
+                    if (typeof data.clipSlot === 'string') clipSlotSelect.value = data.clipSlot;
+                    if (typeof data.creatorName === 'string') creatorNameInput.value = data.creatorName;
+                    if (typeof data.topic === 'string') topicInput.value = data.topic;
+                    if (typeof data.style === 'string') styleSelect.value = data.style;
+                    if (typeof data.titles === 'string') generatedTitles.value = data.titles;
+                    if (typeof data.caption === 'string') generatedCaption.value = data.caption;
+                    if (typeof data.hashtags === 'string') generatedHashtags.value = data.hashtags;
+                    slot20Check.checked = Boolean(data.slot20);
+                    slot22Check.checked = Boolean(data.slot22);
+                    return true;
+                } catch (err) {
+                    return false;
+                }
+            }
+
+            // --- Fungsi Helper: Navigasi Bawah Mobile ---
+            function applyMobileTabUI() {
+                const isDesktop = window.innerWidth >= 1024;
+                if (isDesktop) {
+                    tabStudioPanel.classList.remove('hidden');
+                    tabSeoPanel.classList.remove('hidden');
+                    return;
+                }
+                if (activeMobileTab === 'studio') {
+                    tabStudioPanel.classList.remove('hidden');
+                    tabSeoPanel.classList.add('hidden');
+                    navStudioBtn.className = 'touch-target flex items-center justify-center gap-2 rounded-xl text-xs font-bold bg-studio-accent text-white shadow-md shadow-rose-500/20 transition cursor-pointer';
+                    navSeoBtn.className = 'touch-target flex items-center justify-center gap-2 rounded-xl text-xs font-semibold bg-studio-bg text-studio-muted border border-studio-border transition cursor-pointer';
+                } else {
+                    tabStudioPanel.classList.add('hidden');
+                    tabSeoPanel.classList.remove('hidden');
+                    navSeoBtn.className = 'touch-target flex items-center justify-center gap-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-md shadow-indigo-600/20 transition cursor-pointer';
+                    navStudioBtn.className = 'touch-target flex items-center justify-center gap-2 rounded-xl text-xs font-semibold bg-studio-bg text-studio-muted border border-studio-border transition cursor-pointer';
+                }
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            navStudioBtn.addEventListener('click', () => {
+                activeMobileTab = 'studio';
+                applyMobileTabUI();
+            });
+
+            navSeoBtn.addEventListener('click', () => {
+                activeMobileTab = 'seo';
+                applyMobileTabUI();
+            });
+
+            window.addEventListener('resize', applyMobileTabUI);
+
+            // --- Fungsi Helper: Toast Notification ---
+            let toastTimer = null;
+            function showToast(msg = 'Berhasil disalin!', isError = false) {
+                toastMessage.textContent = msg;
+                toast.className = `fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full shadow-2xl border text-sm font-semibold flex items-center gap-2 pointer-events-none toast-show ${
+                    isError ? 'bg-rose-600 text-white border-rose-400/30' : 'bg-emerald-600 text-white border-emerald-400/30'
+                }`;
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toast.classList.add('hidden');
+                    toast.classList.remove('toast-show');
+                }, 2600);
+            }
+
+            // --- Fungsi Helper: Format Waktu (Detik -> MM:SS) ---
+            function formatTime(seconds) {
+                if (isNaN(seconds) || seconds < 0) return '00:00';
+                const mins = Math.floor(seconds / 60);
+                const secs = Math.floor(seconds % 60);
+                return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            }
+
+            // --- Fungsi Helper: Parse Waktu (MM:SS atau HH:MM:SS -> Detik) ---
+            function parseTimeToSeconds(timeStr) {
+                const parts = timeStr.trim().split(':').map(Number);
+                if (parts.some(isNaN)) return 0;
+                if (parts.length === 2) return parts[0] * 60 + parts[1];
+                if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+                return parts[0] || 0;
+            }
+
+            // --- 1. Logika Upload & Preview Video ---
+            function handleVideoFile(file) {
+                if (!file || !file.type.startsWith('video/')) {
+                    showToast('Pilih file video yang valid (MP4/WebM/MOV)!', true);
+                    return;
+                }
+                if (currentVideoURL) {
+                    URL.revokeObjectURL(currentVideoURL);
+                }
+                currentVideoURL = URL.createObjectURL(file);
+                videoPlayer.src = currentVideoURL;
+                videoFileName.textContent = file.name;
+                videoSize.textContent = `• ${(file.size / (1024 * 1024)).toFixed(1)} MB`;
+
+                dropZone.classList.add('hidden');
+                playerContainer.classList.remove('hidden');
+                changeVideoBtn.classList.remove('hidden');
+                showToast('Video berhasil dimuat!');
+            }
+
+            videoPlayer.addEventListener('loadedmetadata', () => {
+                videoDuration.textContent = formatTime(videoPlayer.duration);
+                endTimeInput.value = formatTime(Math.min(videoPlayer.duration, 59));
+                livePlayheadTime.textContent = formatTime(videoPlayer.currentTime);
+                saveStateToStorage();
+            });
+
+            videoPlayer.addEventListener('timeupdate', () => {
+                livePlayheadTime.textContent = formatTime(videoPlayer.currentTime);
+            });
+
+            function seekVideoBy(deltaSeconds) {
+                if (!videoPlayer.src) {
+                    showToast('Upload video terlebih dahulu!', true);
+                    return;
+                }
+                const maxDur = isNaN(videoPlayer.duration) ? Infinity : videoPlayer.duration;
+                const nextTime = Math.max(0, Math.min(maxDur, videoPlayer.currentTime + deltaSeconds));
+                videoPlayer.currentTime = nextTime;
+                livePlayheadTime.textContent = formatTime(nextTime);
+            }
+
+            stepBack5Btn.addEventListener('click', () => seekVideoBy(-5));
+            stepBack1Btn.addEventListener('click', () => seekVideoBy(-1));
+            stepFwd1Btn.addEventListener('click', () => seekVideoBy(1));
+            stepFwd5Btn.addEventListener('click', () => seekVideoBy(5));
+                    e.stopPropagation();
+                    dropZone.classList.remove('drag-active');
+                });
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                const file = e.dataTransfer.files[0];
+                handleVideoFile(file);
+            });
+
+            // --- 2. Logika Timestamp Manager ---
+            function applyCurrentTimeToStart() {
+                startTimeInput.value = formatTime(videoPlayer.currentTime);
+                saveStateToStorage();
+                showToast(`Start time di-set ke ${startTimeInput.value}`);
+            }
+
+            function applyCurrentTimeToEnd() {
+                endTimeInput.value = formatTime(videoPlayer.currentTime);
+                saveStateToStorage();
+                showToast(`End time di-set ke ${endTimeInput.value}`);
+            }
+
+            setStartBtn.addEventListener('click', applyCurrentTimeToStart);
+            quickSetStartBtn.addEventListener('click', applyCurrentTimeToStart);
+            setEndBtn.addEventListener('click', applyCurrentTimeToEnd);
+            quickSetEndBtn.addEventListener('click', applyCurrentTimeToEnd);
+                    return;
+                }
+                clipList.innerHTML = '';
+                clips.forEach((clip, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-studio-bg border border-studio-border hover:border-indigo-500/50 rounded-xl p-3 flex items-center justify-between gap-3 transition group';
+
+                    const infoBtn = document.createElement('button');
+                    infoBtn.type = 'button';
+                    infoBtn.className = 'flex-1 text-left cursor-pointer min-w-0';
+                    infoBtn.innerHTML = `
+                        <div class="flex flex-wrap items-center gap-2 mb-1">
+                            <span class="text-xs font-mono font-bold text-indigo-300 bg-indigo-500/15 px-2 py-0.5 rounded">${clip.start} → ${clip.end}</span>
+                            <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">${clip.slot}</span>
+                        </div>
+                        <p class="text-xs font-medium text-white truncate">${clip.note}</p>
+                    `;
+                    infoBtn.addEventListener('click', () => {
+                        const targetSec = parseTimeToSeconds(clip.start);
+                        if (videoPlayer.src) {
+                            videoPlayer.currentTime = targetSec;
+                            videoPlayer.play().catch(() => {});
+                            showToast(`Lompat ke ${clip.start}`);
+                        } else {
+                            showToast('Upload video terlebih dahulu untuk memutar klip!', true);
+                        }
+                    });
+
+                    const actions = document.createElement('div');
+                    actions.className = 'flex items-center gap-1.5 shrink-0';
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition cursor-pointer';
+                    delBtn.title = 'Hapus klip';
+                    delBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>`;
+                    delBtn.addEventListener('click', () => {
+                        clips.splice(index, 1);
+                        renderClips();
+                        showToast('Klip dihapus.');
+                    });
+
+                    actions.appendChild(delBtn);
+                    card.appendChild(infoBtn);
+                    card.appendChild(actions);
+                    clipList.appendChild(card);
+                });
+            }
+
+            saveClipBtn.addEventListener('click', () => {
+                const start = startTimeInput.value.trim() || '00:00';
+                const end = endTimeInput.value.trim() || '00:45';
+                const note = clipNoteInput.value.trim() || `Klip #${clips.length + 1}`;
+                const slot = clipSlotSelect.value;
+
+                clips.unshift({ start, end, note, slot });
+                clipNoteInput.value = '';
+                renderClips();
+                saveStateToStorage();
+                showToast('Klip disimpan ke daftar!');
+            });
+
+            [startTimeInput, endTimeInput, clipSlotSelect].forEach(el => {
+                el.addEventListener('change', saveStateToStorage);
+            });
+
+            // --- 3. Generator Judul, Caption & Hashtag YouTube Shorts ---
+            function generateContent() {
+                const creator = creatorNameInput.value.trim() || 'Kreator Viral';
+                const topic = topicInput.value.trim() || 'momen paling gak ketebak ini';
+                const style = styleSelect.value;
+
+                const cleanCreatorTag = creator.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+                let titles = [];
+                let caption = '';
+                let hashtags = '';
+
+                if (style === 'komedi') {
+                    titles = [
+                        `1. Gak kuat nahan ketawa! ${creator} pas bahas ${topic} 😂 #shorts`,
+                        `2. Plot twist banget! ${creator} bikin satu studio ngakak soal ${topic}`,
+                        `3. Definisi receh tapi pecah! Momen ${creator} soal ${topic} 🤣`
+                    ];
+                    caption = `Serius deh, gak ada yang nyangka ${creator} bakal jawab kayak gini pas bahas ${topic}! Bagian akhirnya bener-bener bikin ngakak sampai bengek 😂\n\nMenurut kalian gimana? Tulis di kolom komentar ya! Jangan lupa Subscribe biar gak ketinggalan klip kocak setiap hari.`;
+                    hashtags = `#shorts #youtubeshorts #komedi #ngakak #lucu #${cleanCreatorTag} #clipviral #hiburan #standupcomedyindonesia`;
+                } else if (style === 'podcast') {
+                    titles = [
+                        `1. Daging banget! Pesan ${creator} soal ${topic} yang jarang dibahas`,
+                        `2. Wajib dengerin ini! Sudut pandang ${creator} tentang ${topic} #shorts`,
+                        `3. Sekali denger langsung mikir! ${creator}: "${topic}"`
+                    ];
+                    caption = `Obrolan singkat tapi dalem banget bareng ${creator} tentang ${topic}. Cocok banget buat kamu yang lagi butuh perspektif baru hari ini!\n\nSetuju sama pendapat ini? Share ke teman kamu dan Subscribe untuk klip podcast berkualitas lainnya.`;
+                    hashtags = `#shorts #youtubeshorts #podcastindonesia #insight #selfimprovement #${cleanCreatorTag} #daging #obrolansantai`;
+                } else if (style === 'quotes') {
+                    titles = [
+                        `1. Dalem banget... Kata-kata ${creator} soal ${topic} ini relate parah`,
+                        `2. Buat kamu yang lagi capek: dengerin ${creator} soal ${topic} #shorts`,
+                        `3. Pengingat kecil dari ${creator} tentang ${topic} ❤️`
+                    ];
+                    caption = `Kadang kita cuma butuh satu kalimat yang pas biar hati lebih tenang. Terima kasih ${creator} sudah ngingetin soal ${topic}.\n\nKalau kamu ngerasa relate, ketik "SETUJU" di komentar dan jangan lupa Subscribe ya!`;
+                    hashtags = `#shorts #youtubeshorts #quotesindonesia #relate #motivasi #${cleanCreatorTag} #katakata #pengingatdiri`;
+                } else {
+                    titles = [
+                        `1. Reaksi ${creator} pas denger ${topic} ini bikin merinding! 🔥`,
+                        `2. Gak nyangka banget! Detik-detik ${creator} bahas ${topic} #shorts`,
+                        `3. Satu studio langsung diem pas ${creator} ngomongin ${topic}...`
+                    ];
+                    caption = `Momen paling tegang dan gak ketebak waktu ${creator} akhirnya buka suara soal ${topic}. Reaksinya bener-bener jujur banget!\n\nMenurut kalian gimana tanggapannya? Ramaikan kolom komentar dan klik Subscribe!`;
+                    hashtags = `#shorts #youtubeshorts #viral #trending #reaksi #${cleanCreatorTag} #drama #momenseru`;
+                }
+
+                generatedTitles.value = titles.join('\n');
+                generatedCaption.value = caption;
+                generatedHashtags.value = hashtags;
+                saveStateToStorage();
+            }
+
+            // Muat state tersimpan; jika belum ada, buat konten default
+            const hasSavedState = loadStateFromStorage();
+            if (!hasSavedState) {
+                generateContent();
+            }
+            renderClips();
+            applyMobileTabUI();
+
+            [creatorNameInput, topicInput, styleSelect].forEach(el => {
+                el.addEventListener('input', saveStateToStorage);
+                el.addEventListener('change', saveStateToStorage);
+            });
+
+            generateBtn.addEventListener('click', () => {
+                generateContent();
+                showToast('Konten YouTube berhasil dibuat!');
+            });
+
+            // --- 4. Logika Copy ke Clipboard (Aman untuk iframe) ---
+            function copyTextToClipboard(text, successMsg = 'Berhasil disalin!') {
+                if (!text.trim()) {
+                    showToast('Teks masih kosong!', true);
+                    return;
+                }
+                const tempTextarea = document.createElement('textarea');
+                tempTextarea.value = text;
+                tempTextarea.style.position = 'fixed';
+                tempTextarea.style.left = '-9999px';
+                document.body.appendChild(tempTextarea);
+                tempTextarea.select();
+                try {
+                    document.execCommand('copy');
+                    showToast(successMsg);
+                } catch (err) {
+                    showToast('Gagal menyalin teks.', true);
+                }
+                document.body.removeChild(tempTextarea);
+            }
+
+            document.querySelectorAll('.copy-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const targetId = btn.getAttribute('data-copy-target');
+                    const el = document.getElementById(targetId);
+                    if (el) copyTextToClipboard(el.value, 'Berhasil disalin!');
+                });
+            });
+
+            copyAllBtn.addEventListener('click', () => {
+                const fullText = `JUDUL:\n${generatedTitles.value}\n\nCAPTION:\n${generatedCaption.value}\n\nHASHTAG:\n${generatedHashtags.value}`;
+                copyTextToClipboard(fullText, 'Semua paket berhasil disalin!');
+            });
+
+            // --- 5. Logika Jadwal Upload Cepat ---
+            function updateSlotBadge(checkbox, badge) {
+                if (checkbox.checked) {
+                    badge.textContent = 'Sudah Upload';
+                    badge.className = 'text-[10px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+                } else {
+                    badge.textContent = 'Menunggu';
+                    badge.className = 'text-[10px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+                }
+            }
+
+            slot20Check.addEventListener('change', () => {
+                updateSlotBadge(slot20Check, slot20Status);
+                saveStateToStorage();
+            });
+            slot22Check.addEventListener('change', () => {
+                updateSlotBadge(slot22Check, slot22Status);
+                saveStateToStorage();
+            });
+
+            updateSlotBadge(slot20Check, slot20Status);
+            updateSlotBadge(slot22Check, slot22Status);
+        });
+    </script>
+</body>
+</html>
