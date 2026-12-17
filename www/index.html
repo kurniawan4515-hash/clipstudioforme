@@ -35,16 +35,21 @@
 <body class="bg-studio-bg text-slate-100 min-h-screen pb-28 antialiased">
   <!-- Header -->
   <header class="sticky top-0 z-20 bg-studio-bg/95 backdrop-blur border-b border-studio-border px-4 py-3">
-    <div class="max-w-xl mx-auto flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-studio-accent to-purple-600 flex items-center justify-center shrink-0">
-        <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M8 5v14l11-7z" />
-        </svg>
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-studio-accent to-purple-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base font-bold leading-tight truncate">ClipStudio For me</h1>
+          <p class="text-xs text-slate-400 truncate">Dashboard Klip &amp; Generator YouTube Shorts</p>
+        </div>
       </div>
-      <div class="min-w-0">
-        <h1 class="text-base font-bold leading-tight truncate">ClipStudio For me</h1>
-        <p class="text-xs text-slate-400 truncate">Dashboard Klip &amp; Generator YouTube Shorts</p>
-      </div>
+      <span class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-studio-card border border-studio-border text-slate-300 shrink-0">
+        Draf Lokal
+      </span>
     </div>
   </header>
 
@@ -83,19 +88,28 @@
 
       <!-- Player Preview -->
       <div id="playerBox" class="hidden rounded-2xl bg-studio-card border border-studio-border p-3 space-y-2">
-        <video id="videoPlayer" controls playsinline class="w-full rounded-xl bg-black max-h-72"></video>
+        <video id="videoPlayer" controls playsinline preload="metadata" class="w-full rounded-xl bg-black max-h-72"></video>
       </div>
 
       <!-- Penanda Waktu Klip (Timestamp) -->
       <div class="rounded-2xl bg-studio-card border border-studio-border p-4 space-y-4">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <h2 class="text-sm font-semibold text-white flex items-center gap-2">
             <span class="text-studio-accent">⏱</span>
             <span>2. Penanda Waktu Klip (Timestamp)</span>
           </h2>
-          <span id="clipCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-950 text-indigo-300 border border-indigo-800/60">
-            0 Klip
-          </span>
+          <div class="flex items-center gap-2">
+            <span id="clipCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-950 text-indigo-300 border border-indigo-800/60">
+              0 Klip
+            </span>
+            <button
+              type="button"
+              id="btnClearDrafts"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-studio-bg border border-studio-border text-slate-300 hover:text-rose-300"
+            >
+              Bersihkan Draf
+            </button>
+          </div>
         </div>
 
         <div class="rounded-xl bg-studio-bg border border-studio-border p-3.5 space-y-3">
@@ -137,6 +151,7 @@
           <button type="button" id="btnAddClip" class="px-4 py-2 rounded-xl bg-studio-accent hover:bg-studio-accentHover text-white text-sm font-semibold whitespace-nowrap">+ Simpan Klip</button>
         </div>
 
+        <p id="draftStatusText" class="text-[11px] text-slate-400">Draf tersimpan otomatis di dalam aplikasi.</p>
         <ul id="clipList" class="space-y-2 text-xs"></ul>
       </div>
     </section>
@@ -146,7 +161,7 @@
       <h2 class="text-sm font-semibold text-white">Caption &amp; Ide Judul Shorts</h2>
       <input id="topicInput" type="text" placeholder="Topik video (misal: Tips editing cepat)..." class="w-full rounded-xl bg-studio-bg border border-studio-border px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-studio-accent" />
       <button type="button" id="btnGenCaption" class="w-full py-2.5 rounded-xl bg-studio-accent hover:bg-studio-accentHover text-white text-sm font-semibold">Buat Draft Caption &amp; Tagar</button>
-      <textarea id="captionOutput" rows="6" readonly class="w-full rounded-xl bg-studio-bg border border-studio-border p-3 text-xs text-slate-200 focus:outline-none"></textarea>
+      <textarea id="captionOutput" rows="6" placeholder="Draft caption akan tersimpan otomatis di draf aplikasi..." class="w-full rounded-xl bg-studio-bg border border-studio-border p-3 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-studio-accent"></textarea>
     </section>
   </main>
 
@@ -165,6 +180,10 @@
   </nav>
 
   <script>
+    const STORAGE_CLIPS_KEY = 'clipstudio_for_me_draft_clips_v1';
+    const STORAGE_CAPTION_KEY = 'clipstudio_for_me_draft_caption_v1';
+    const STORAGE_TOPIC_KEY = 'clipstudio_for_me_draft_topic_v1';
+
     const videoInput = document.getElementById('videoInput');
     const btnPickVideo = document.getElementById('btnPickVideo');
     const dropZone = document.getElementById('dropZone');
@@ -176,15 +195,20 @@
     const endInput = document.getElementById('endInput');
     const clipTitleInput = document.getElementById('clipTitleInput');
     const btnAddClip = document.getElementById('btnAddClip');
+    const btnClearDrafts = document.getElementById('btnClearDrafts');
+    const draftStatusText = document.getElementById('draftStatusText');
     const clipList = document.getElementById('clipList');
     const clipCountBadge = document.getElementById('clipCountBadge');
 
+    const topicInput = document.getElementById('topicInput');
+    const captionOutput = document.getElementById('captionOutput');
     const navStudio = document.getElementById('navStudio');
     const navSeo = document.getElementById('navSeo');
     const tabStudio = document.getElementById('tabStudio');
     const tabSeo = document.getElementById('tabSeo');
 
     let currentObjectUrl = null;
+    let activeVideoName = '';
     let clips = [];
 
     function formatTime(sec) {
@@ -193,6 +217,64 @@
       const s = String(total % 60).padStart(2, '0');
       return `${m}:${s}`;
     }
+
+    function setDraftStatus(msg) {
+      if (draftStatusText) {
+        draftStatusText.textContent = msg;
+      }
+    }
+
+    function saveDrafts() {
+      try {
+        localStorage.setItem(STORAGE_CLIPS_KEY, JSON.stringify(clips));
+        localStorage.setItem(STORAGE_CAPTION_KEY, captionOutput.value || '');
+        localStorage.setItem(STORAGE_TOPIC_KEY, topicInput.value || '');
+        setDraftStatus(`Draf tersimpan di aplikasi (${clips.length} klip).`);
+      } catch (err) {
+        setDraftStatus('Gagal menyimpan draf lokal.');
+      }
+    }
+
+    function loadDrafts() {
+      try {
+        const rawClips = localStorage.getItem(STORAGE_CLIPS_KEY);
+        const parsedClips = rawClips ? JSON.parse(rawClips) : [];
+        if (Array.isArray(parsedClips)) {
+          clips = parsedClips;
+        }
+        const savedCaption = localStorage.getItem(STORAGE_CAPTION_KEY);
+        if (typeof savedCaption === 'string') {
+          captionOutput.value = savedCaption;
+        }
+        const savedTopic = localStorage.getItem(STORAGE_TOPIC_KEY);
+        if (typeof savedTopic === 'string') {
+          topicInput.value = savedTopic;
+        }
+        renderClips();
+        setDraftStatus(`Draf aplikasi dimuat (${clips.length} klip).`);
+      } catch (err) {
+        setDraftStatus('Belum ada draf tersimpan.');
+      }
+    }
+
+    function attachVideoSource(src, labelText) {
+      if (!src) return;
+      if (currentObjectUrl && src !== currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = null;
+      }
+      activeVideoName = labelText || 'Video terpilih';
+      videoFileName.textContent = activeVideoName;
+      playerBox.classList.remove('hidden');
+      videoPlayer.removeAttribute('src');
+      videoPlayer.src = src;
+      videoPlayer.load();
+    }
+
+    videoPlayer.addEventListener('error', () => {
+      const code = videoPlayer.error ? videoPlayer.error.code : 'unknown';
+      videoFileName.textContent = `Gagal memuat video (kode error: ${code}). Coba pilih file MP4 lokal lain.`;
+    });
 
     async function openVideoPicker(e) {
       if (e) {
@@ -211,24 +293,24 @@
             limit: 1,
             readData: false,
           });
-          const picked = result && result.videos && result.videos[0];
+          const list = (result && (result.videos || result.files)) || [];
+          const picked = list[0];
           if (!picked) return;
 
-          const src =
-            picked.webPath ||
-            (picked.path && window.Capacitor.convertFileSrc
+          let src = picked.webPath || null;
+          if (!src && picked.path) {
+            src = window.Capacitor.convertFileSrc
               ? window.Capacitor.convertFileSrc(picked.path)
-              : null);
+              : picked.path;
+          }
 
           if (src) {
-            videoFileName.textContent = picked.name || 'Video terpilih';
-            playerBox.classList.remove('hidden');
-            videoPlayer.src = src;
-            videoPlayer.load();
+            attachVideoSource(src, picked.name || 'Video terpilih');
             return;
           }
         } catch (err) {
-          console.error('FilePicker error:', err);
+          videoFileName.textContent = 'Pemilihan video dibatalkan atau gagal diakses.';
+          return;
         }
       }
 
@@ -239,14 +321,10 @@
 
     function handleSelectedFile(file) {
       if (!file) return;
-      if (currentObjectUrl) {
-        URL.revokeObjectURL(currentObjectUrl);
-      }
-      currentObjectUrl = URL.createObjectURL(file);
-      videoFileName.textContent = `${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} MB)`;
-      playerBox.classList.remove('hidden');
-      videoPlayer.src = currentObjectUrl;
-      videoPlayer.load();
+      const nextUrl = URL.createObjectURL(file);
+      currentObjectUrl = nextUrl;
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      attachVideoSource(nextUrl, `${file.name} (${sizeMb} MB)`);
     }
 
     btnPickVideo.addEventListener('click', openVideoPicker);
@@ -307,15 +385,22 @@
 
     function renderClips() {
       clipCountBadge.textContent = `${clips.length} Klip`;
+      if (!clips.length) {
+        clipList.innerHTML =
+          '<li class="rounded-xl bg-studio-bg border border-studio-border px-3 py-3 text-slate-400 text-center">Belum ada draf klip tersimpan di aplikasi.</li>';
+        return;
+      }
+
       clipList.innerHTML = clips
         .map(
           (c, idx) => `
-          <li class="flex items-center justify-between rounded-xl bg-studio-bg border border-studio-border px-3 py-2">
-            <div>
-              <p class="font-semibold text-white">${idx + 1}. ${c.title || 'Klip ' + (idx + 1)}</p>
+          <li class="flex items-center justify-between gap-2 rounded-xl bg-studio-bg border border-studio-border px-3 py-2.5">
+            <div class="min-w-0">
+              <p class="font-semibold text-white truncate">${idx + 1}. ${c.title || 'Klip ' + (idx + 1)}</p>
               <p class="text-slate-400 font-mono">${c.start} — ${c.end}</p>
+              ${c.sourceName ? `<p class="text-[11px] text-slate-500 truncate">${c.sourceName}</p>` : ''}
             </div>
-            <button type="button" data-idx="${idx}" class="del-clip text-rose-400 hover:text-rose-300 font-medium px-2 py-1">Hapus</button>
+            <button type="button" data-idx="${idx}" class="del-clip text-rose-400 hover:text-rose-300 font-medium px-2 py-1 shrink-0">Hapus</button>
           </li>`
         )
         .join('');
@@ -325,6 +410,7 @@
           const i = Number(delBtn.dataset.idx);
           clips.splice(i, 1);
           renderClips();
+          saveDrafts();
         });
       });
     }
@@ -334,9 +420,20 @@
         title: clipTitleInput.value.trim(),
         start: startInput.value.trim() || '00:00',
         end: endInput.value.trim() || '00:30',
+        sourceName: activeVideoName || '',
       });
       clipTitleInput.value = '';
       renderClips();
+      saveDrafts();
+    });
+
+    btnClearDrafts.addEventListener('click', () => {
+      clips = [];
+      captionOutput.value = '';
+      topicInput.value = '';
+      renderClips();
+      saveDrafts();
+      setDraftStatus('Semua draf di aplikasi telah dibersihkan.');
     });
 
     navStudio.addEventListener('click', () => {
@@ -354,12 +451,18 @@
     });
 
     document.getElementById('btnGenCaption').addEventListener('click', () => {
-      const topic = document.getElementById('topicInput').value.trim() || 'Momen terbaik hari ini';
-      document.getElementById('captionOutput').value =
+      const topic = topicInput.value.trim() || 'Momen terbaik hari ini';
+      captionOutput.value =
         `Judul: ${topic} | ClipStudio For me\n\n` +
         `Simak potongan penting tentang ${topic} sampai akhir!\n\n` +
         `#shorts #clipstudio #kontenkreator #video`;
+      saveDrafts();
     });
+
+    captionOutput.addEventListener('input', saveDrafts);
+    topicInput.addEventListener('input', saveDrafts);
+
+    loadDrafts();
   </script>
 </body>
 </html>
